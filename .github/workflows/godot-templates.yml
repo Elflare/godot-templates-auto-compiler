@@ -35,14 +35,6 @@ jobs:
           REQUESTED_TAG: ${{ inputs.godot_tag || '' }}
         run: |
           set -euo pipefail
-          existing_tag="$(
-            gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
-              --jq ".[] | select(.ref == \"refs/tags/$RELEASE_TAG\") | .ref"
-          )"
-          if [[ -n "$existing_tag" ]]; then
-            echo "Git 标签 $RELEASE_TAG 已存在，请先确认其指向的提交。" >&2
-            exit 1
-          fi
           if [[ -n "${REQUESTED_TAG:-}" ]]; then
             tag="$REQUESTED_TAG"
           else
@@ -107,7 +99,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
+          existing_tag="$(
+            gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
+              --jq ".[] | select(.ref == \"refs/tags/$RELEASE_TAG\") | .ref"
+          )"
+          if [[ -n "$existing_tag" ]]; then
+            echo "Git 标签 $RELEASE_TAG 已存在，请先确认其指向的提交。" >&2
+            exit 1
+          fi
           if is_draft="$(
             gh release view "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
